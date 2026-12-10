@@ -6,6 +6,8 @@
 #include "map_pov.hpp"
 #include "smilie_pov.hpp"
 #include "cat_gif_pov.hpp"
+#include "rw_pov.hpp"
+#include "rb_pov.hpp"
 
 #include "esp_err.h"
 #include "esp_log.h"
@@ -28,6 +30,8 @@ constexpr PovAssetEntry kAssets[] = {
     {"map", "World Map", &pov_map::kFrames},
     {"smilie", "Smilie", &pov_smilie::kFrames},
     {"cat_gif", "Cat GIF", &pov_cat_gif::kFrames},
+    {"rw", "RW", &pov_rw::kFrames},
+    {"rb", "RB", &pov_rb::kFrames},
 };
 
 // Pyörittää POV-päivitystä jatkuvasti omassa tehtävässään

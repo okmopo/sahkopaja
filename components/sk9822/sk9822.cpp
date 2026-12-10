@@ -19,8 +19,10 @@ constexpr size_t kClockSpeed = 20'000'000;
 
 constexpr size_t kFrameBytes = 4;
 constexpr size_t kBrightness = 0x03; // Yleiskirkkaus (0..31)
-// Aloituskehys (4 t) + LEDit + lopetuskehys (4 t)
-constexpr size_t kTotalBytes = kFrameBytes + (static_cast<size_t>(kLeds) * kFrameBytes) + kFrameBytes;
+constexpr size_t kEndFrameBytes = 8; // Ylimääräiset kellopulssit nauhan loppuun
+// Aloituskehys (4 t) + LEDit + lopetuskehys
+constexpr size_t kTotalBytes =
+    kFrameBytes + (static_cast<size_t>(kLeds) * kFrameBytes) + kEndFrameBytes;
 
 struct StripRuntime {
     spi_host_device_t host = SPI2_HOST;
@@ -41,15 +43,21 @@ void reset_strip_buffer_framing(StripRuntime &s) {
         return;
     }
 
-    memset(s.dma_buf, 0xFF, kFrameBytes);
+    // Aloituskehys: 32 nollabittiä
+    memset(s.dma_buf, 0x00, kFrameBytes);
 
-    for (int led = 0; led < static_cast<int>(kLeds); ++led) {
-        const size_t base = kFrameBytes + (static_cast<size_t>(led) * kFrameBytes);
-        memset(s.dma_buf + base, 0x00, kFrameBytes);
+    // LED-kehykset: kirkkausotsikko + B=0, G=0, R=0
+    const uint8_t off_led[kFrameBytes] = {
+        static_cast<uint8_t>(0xE0u | kBrightness), 0x00, 0x00, 0x00
+    };
+    for (size_t led = 0; led < kLeds; ++led) {
+        const size_t base = kFrameBytes + (led * kFrameBytes);
+        memcpy(s.dma_buf + base, off_led, kFrameBytes);
     }
 
-    const size_t end_offset = kFrameBytes + (static_cast<size_t>(kLeds) * kFrameBytes);
-    memset(s.dma_buf + end_offset, 0x00, kFrameBytes);
+    // Lopetuskehys / kellohäntä
+    const size_t end_offset = kFrameBytes + (kLeds * kFrameBytes);
+    memset(s.dma_buf + end_offset, 0xFF, kEndFrameBytes);
 }
 
 }  // namespace
